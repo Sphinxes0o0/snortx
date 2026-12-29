@@ -11,7 +11,7 @@
 
 ## Quick start
 
-Build the offline CLI with [Go 1.25 or later](go.mod). These commands write local files without sending packets over the network.
+Build the CLI with [Go 1.25 or later](go.mod). These commands write local files without sending packets over the network.
 
 ```bash
 git clone https://github.com/Sphinxes0o0/snortx.git
@@ -22,7 +22,7 @@ CGO_ENABLED=0 go build -o snortx ./cmd/cli
 ./snortx test examples/sample.rules --mode pcap -w 1 -o "$PWD/output"
 ```
 
-Two rules in the [sample file](examples/sample.rules) depend on execution order. SID `1000052` sets `testbit` and SID `1000053` checks it. Using `-w 1` keeps them in file order. Omit the flag to process independent rules in parallel.
+In the [sample file](examples/sample.rules), SID `1000052` sets `testbit` and SID `1000053` checks it. Keep `-w 1` for v1.0.0. With the current source build, you can omit it. The engine processes rules with `flowbits` in file order while independent rules can run in parallel.
 
 ### Follow a rule into a packet
 
@@ -101,11 +101,13 @@ The parse and upload endpoints report line errors in `errors`. The test endpoint
 
 ```bash
 CGO_ENABLED=0 go build -o snortx-api ./cmd/api
-CGO_ENABLED=0 go test ./internal/rules ./internal/reports
+CGO_ENABLED=0 go test ./...
 ```
+
+The default unit tests require no network device access. Tests that depend on devices or local services use the `integration` build tag. CI compiles those tests without running them.
 
 Read the [architecture notes](.agents/skills/snortx/references/architecture.md) or use the [project skill](.agents/skills/snortx/) with Pi, Claude Code, or OpenCode.
 
 ## License
 
-MIT
+[MIT](LICENSE)

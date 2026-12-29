@@ -496,3 +496,16 @@ func TestLoadDefault(t *testing.T) {
 		t.Errorf("expected default CORS ['*'], got %v", cfg.API.CORS)
 	}
 }
+
+func TestExampleConfig(t *testing.T) {
+	cfg, err := Load(filepath.Join("..", "..", "examples", "snortx.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Engine.Generator.Vars["$HOME_NET"] != "10.0.0.0/24" || cfg.Engine.Sender.TxEngine != "pcap" {
+		t.Fatalf("unexpected example engine config: %+v", cfg.Engine)
+	}
+	if cfg.API.Address != ":8080" || cfg.API.Auth.Enabled || cfg.Engine.WorkerCount != 0 {
+		t.Fatal("unexpected defaults in example configuration")
+	}
+}

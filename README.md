@@ -11,7 +11,7 @@
 
 ## 快速开始
 
-使用 [Go 1.25 或更高版本](go.mod) 构建离线 CLI。以下命令只写本地文件，不向网络发送数据包。
+使用 [Go 1.25 或更高版本](go.mod) 构建 CLI。以下命令只写本地文件，不向网络发送数据包。
 
 ```bash
 git clone https://github.com/Sphinxes0o0/snortx.git
@@ -22,7 +22,7 @@ CGO_ENABLED=0 go build -o snortx ./cmd/cli
 ./snortx test examples/sample.rules --mode pcap -w 1 -o "$PWD/output"
 ```
 
-[示例文件](examples/sample.rules)里有两条相互依赖的规则。SID `1000052` 设置 `testbit`，SID `1000053` 再检查它。`-w 1` 让它们按文件顺序执行。处理互相独立的规则时，可省略该参数，使用默认并行度。
+[示例文件](examples/sample.rules)中的 SID `1000052` 设置 `testbit`，SID `1000053` 再检查它。上面的 `-w 1` 适用于 v1.0.0。从当前源码构建时，可以省略这个参数。引擎会按文件顺序处理带 `flowbits` 的规则，其他规则仍可并行执行。
 
 ### 从规则找到数据包
 
@@ -101,11 +101,13 @@ curl -fsS http://127.0.0.1:8080/api/v1/health
 
 ```bash
 CGO_ENABLED=0 go build -o snortx-api ./cmd/api
-CGO_ENABLED=0 go test ./internal/rules ./internal/reports
+CGO_ENABLED=0 go test ./...
 ```
+
+默认单元测试不需要访问真实网卡。依赖网络设备或本机服务的测试单独使用 `integration` 构建标签，CI 只编译这些测试。
 
 更多资料见[架构说明](.agents/skills/snortx/references/architecture.md)和[项目 Agent Skill](.agents/skills/snortx/)，可供 Pi、Claude Code 和 OpenCode 使用。
 
 ## 许可证
 
-MIT
+[MIT](LICENSE)
