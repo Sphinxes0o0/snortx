@@ -24,8 +24,6 @@ CGO_ENABLED=0 go build -o snortx ./cmd/cli
 
 Two rules in the [sample file](examples/sample.rules) depend on execution order. SID `1000052` sets `testbit` and SID `1000053` checks it. Using `-w 1` keeps them in file order. Omit the flag to process independent rules in parallel.
 
-With v1.0.0, the sample produces **0 errors and 4 warnings** during linting, followed by `Total: 90, Success: 90, Failed: 0` during testing. Review the flagged conditions even when packet generation succeeds.
-
 ### Follow a rule into a packet
 
 The first sample rule looks for `test` in a TCP payload.
