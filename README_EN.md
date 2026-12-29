@@ -1,182 +1,112 @@
-# snortx
+![snortx · Snort rules to PCAP, showing the four bytes of the sample TCP payload test](docs/assets/snortx.svg)
 
-A Go-based Snort rule testing tool for parsing Snort rules, generating matching network packets, recording to PCAP files, and producing HTML/JSON test reports.
+<p align="center">
+  <a href="README.md">简体中文</a> · <strong>English</strong>
+  &nbsp; / &nbsp; <a href="https://github.com/Sphinxes0o0/snortx/releases/latest">Downloads</a>
+  &nbsp; / &nbsp; <a href="examples/sample.rules">Sample rules</a>
+  &nbsp; / &nbsp; <a href="#rest-api">REST API</a>
+</p>
 
-## Features
+**snortx** turns Snort rules into sample packets. This Go toolkit writes a PCAP per signature ID (SID), a searchable HTML report, and JSON for scripts. Use it to review rule changes or build offline test cases when you don't have a traffic capture.
 
-- **Rule Parsing** — Full Snort rule syntax parsing with per-rule error reporting
-- **Multi-Line Input** — `ParseFile` / `ParseMulti` for batch rule processing
-- **Packet Generation** — Build matching gopacket packets from parsed rules
-- **PCAP Recording** — Write generated packets to PCAP files
-- **Test Reports** — HTML and JSON report generation
-- **REST API** — HTTP API with auth, CORS, and rate limiting
-- **Parallel Processing** — Worker pool-based concurrent rule processing
-- **Port Scanning** — nmap/masscan-style high-concurrency TCP port scanner
-- **Packet Flooding** — hping3-style high-speed customizable packet flood
+## Quick start
 
-## Supported Protocols
-
-TCP, UDP, ICMP, IP (IPv4/IPv6), SCTP, DNS, ARP
-
-Application-layer protocol identifiers (http, https, ftp, ssh, smtp, dns, etc.) are transparently mapped to TCP transport.
-
-Additional rule semantics implemented:
-- `sameip`
-- `flags`
-- `dsize`
-- `itype` / `icode` / `icmp_id` / `icmp_seq`
-
-## Quick Start
-
-### Build
+Build the offline CLI with [Go 1.25 or later](go.mod). These commands write local files without sending packets over the network.
 
 ```bash
-# Build CLI
-go build -o snortx ./cmd/cli
+git clone https://github.com/Sphinxes0o0/snortx.git
+cd snortx
+CGO_ENABLED=0 go build -o snortx ./cmd/cli
 
-# Build API server
-go build -o snortx-api ./cmd/api
-```
-
-### CLI Commands
-
-```bash
-# Parse rules
-./snortx parse examples/sample.rules
-
-# Generate packets (no send)
-./snortx generate examples/sample.rules
-
-# Validate rules (no packet generation)
 ./snortx lint examples/sample.rules
-
-# Run full test pipeline
-./snortx test examples/sample.rules -o /tmp/output
-
-# Batch test multiple files
-./snortx batch rules1.rules rules2.rules
-
-# Start API server
-./snortx-api serve --addr :8080
-
-# nmap/masscan-style scan (high concurrency)
-./snortx scan 192.168.1.0/24 --top-ports 20 --workers 1024 --rate 2000
-
-# hping3-style high-speed flood
-./snortx flood 10.0.0.10 --protocol tcp --port 80 --tcp-flags syn --workers 8 --rate 50000 --duration 10s --engine pcap
+./snortx test examples/sample.rules --mode pcap -w 1 -o "$PWD/output"
 ```
 
-### REST API
+Two rules in the [sample file](examples/sample.rules) depend on execution order. SID `1000052` sets `testbit` and SID `1000053` checks it. Using `-w 1` keeps them in file order. Omit the flag to process independent rules in parallel.
 
-Start the server and access `http://localhost:8080/api/v1/health` for health check.
+With v1.0.0, the sample produces **0 errors and 4 warnings** during linting, followed by `Total: 90, Success: 90, Failed: 0` during testing. Review the flagged conditions even when packet generation succeeds.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/v1/rules/upload` | Upload rules file |
-| POST | `/api/v1/rules/parse` | Parse rules text |
-| POST | `/api/v1/tests/run` | Run test pipeline |
-| GET | `/api/v1/tests/results?id=<id>` | Get test results |
-| GET | `/api/v1/health` | Health check |
+### Follow a rule into a packet
 
-Notes:
-- `/api/v1/rules/parse` and `/api/v1/rules/upload` return an `errors` array for per-line parse failures.
-- `/api/v1/tests/run` returns `400` when all rules fail to parse; partial failures are returned in `parse_errors`.
-
-TX engines:
-- `pcap` — Default, stable on all platforms
-- `sendmmsg` — Linux-only, raw socket batch send
-- `afpacket` — Linux-only, AF_PACKET TX_RING for highest performance
-
-### Configuration
-
-snortx uses a YAML config file (optional, all fields have defaults):
-
-```yaml
-app:
-  name: snortx
-  version: "1.0.0"
-
-engine:
-  worker_count: 0  # 0 = auto (NumCPU)
-  rule_timeout: 30s
-  total_timeout: 5m
-  output_dir: ./output
-  generator:
-    default_src_ip: "192.168.1.100"
-    default_dst_ip: "10.0.0.1"
-    default_src_port: 12345
-    default_dst_port: 80
-
-api:
-  address: ":8080"
-  cors_allowed_origins:
-    - "*"
-```
-
-## Architecture
-
-```
-cmd/cli, cmd/api     → Entry points (cobra CLI, gorilla/mux HTTP)
-internal/rules       → Snort rule parsing (Parser, models)
-internal/packets     → Packet generation (Generator) and PCAP writing (Sender)
-internal/engine      → Worker pool for parallel rule processing
-internal/reports     → JSON and HTML report generation
-internal/api         → HTTP server, handlers, routing
-pkg/config           → Config structs and YAML loading
-```
-
-**Data flow**: Parser → Engine (Worker Pool) → Generator (creates packets) → Sender (writes PCAP)
-
-**Engine design**: Uses `sync.WaitGroup` for worker coordination, `sync.Mutex` for thread-safe result aggregation, buffered channels (`ruleChan`, `resultChan`) sized at `workerCount*2`. PCRE patterns are cached in memory.
-
-## Testing
-
-```bash
-# Run all tests
-go test ./...
-
-# Run a single test
-go test ./internal/rules -run TestParseContentMatch -v
-```
-
-## Example Rules
+The first sample rule looks for `test` in a TCP payload.
 
 ```snort
-# TCP content match
 alert tcp any any -> any any (msg:"TEST TCP content"; content:"test"; sid:1000001; rev:1;)
-
-# HTTP traffic
-alert tcp any any -> any 80 (msg:"HTTP traffic"; content:"GET"; nocase; sid:1000005; rev:1;)
-
-# PCRE match
-alert tcp any any -> any any (msg:"TEST PCRE"; content:"GET /"; pcre:"/GET /"; sid:1000007; rev:1;)
-
-# Bidirectional traffic
-alert tcp any any <> any any (msg:"TEST bidirectional"; content:"test"; sid:1000027; rev:1;)
 ```
 
-## Agent Skill (pi-agent / Claude Code / OpenCode)
+Open `output/rule_1000001.pcap` in Wireshark and look for the four bytes in the banner, **`74 65 73 74`**. Search for the same SID in the HTML report to see how snortx processed the rule.
 
-This repo ships an [Agent Skills](https://agentskills.io/specification) package at `.agents/skills/snortx/` that gives AI assistants deep context about snortx's architecture, commands, and conventions. Project-level skill discovery is supported by all three agents:
+| Output file | What to look for |
+| --- | --- |
+| `rule_<SID>.pcap` | Packets for one rule. Reusing the same directory overwrites captures with the same SID. |
+| `report_<run_id>.html` | Protocol breakdown and results you can filter by SID, message, protocol, or status. |
+| `report_<run_id>.json` | Check `failure_count`, then look up the failed `rule_sid` in `results` for details. |
 
-- pi-agent → `.agents/skills/` or `.pi/skills/`
-- Claude Code → `.agents/skills/` or `.claude/skills/`
-- OpenCode → `.agents/skills/`
+> [!NOTE]
+> A status of `success` means snortx finished processing the rule. To verify an alert, read the PCAP with your target Snort version and configuration and check the resulting alert SID.
 
-Once cloned, the agent auto-loads the skill when working in this directory. For global install:
+<details>
+<summary><strong>View the HTML report · v1.0.0 · 90 sample rules</strong></summary>
+
+![HTML report from a single-worker run showing 90 rules, the protocol breakdown, filters, and results by SID](docs/assets/report.png)
+
+</details>
+
+## Downloads and platforms
+
+The [v1.0.0 release](https://github.com/Sphinxes0o0/snortx/releases/tag/v1.0.0) includes `snortx` and `snortx-api` with a SHA-256 checksum for each archive. If you use a prebuilt binary, download [sample.rules](examples/sample.rules) separately.
+
+| Platform | v1.0.0 binaries |
+| --- | --- |
+| Linux | [x86-64](https://github.com/Sphinxes0o0/snortx/releases/download/v1.0.0/snortx-1.0.0-linux-amd64.tar.gz) · [ARM64](https://github.com/Sphinxes0o0/snortx/releases/download/v1.0.0/snortx-1.0.0-linux-arm64.tar.gz) |
+| macOS | [Apple Silicon](https://github.com/Sphinxes0o0/snortx/releases/download/v1.0.0/snortx-1.0.0-darwin-arm64.tar.gz) · No Intel Mac binary |
+| Windows | No native binary. The Windows x64 cross-build fails because [sender.go](internal/packets/sender.go) uses Unix system calls. |
+
+## CLI reference
+
+| Task | Command |
+| --- | --- |
+| Inspect parsed fields | `./snortx parse examples/sample.rules --json` |
+| Check rules for errors and warnings | `./snortx lint examples/sample.rules` |
+| Generate packets in memory and print counts | `./snortx generate examples/sample.rules` |
+| Compare added, removed, and modified rules by SID | `./snortx diff before.rules after.rules` |
+| Load YAML settings and write PCAPs with only a JSON report | `./snortx --config examples/snortx.yaml test examples/sample.rules -w 1 -r json` |
+
+See the [sample YAML](examples/snortx.yaml) for variables such as `$HOME_NET`. The [rule options reference](.agents/skills/snortx/references/rule-options.md) covers protocols, content matching, PCRE, and stateful checks.
+
+Use `batch` for multiple files, `benchmark` to compare processing times, or `repl` to inspect rules interactively. The CLI also includes port scanning and traffic stress testing. The packet examples here run offline.
+
+## REST API
+
+Start the built-in HTTP server, then check its health from a second terminal.
 
 ```bash
-# pi-agent
-cp -r .agents/skills/snortx ~/.pi/agent/skills/
-
-# Claude Code
-cp -r .agents/skills/snortx ~/.claude/skills/
-
-# OpenCode
-cp -r .agents/skills/snortx ~/.config/opencode/skills/
+./snortx serve --addr 127.0.0.1:8080
 ```
 
-Invoke via `/skill:snortx` or by saying "use the snortx skill to ..." in chat. The skill ships with `references/` sub-docs (architecture, CLI commands, rule options, REST API) loaded on demand.
+```bash
+curl -fsS http://127.0.0.1:8080/api/v1/health
+```
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/rules/parse` | Parse rule text from the JSON field `rules` |
+| `POST` | `/api/v1/rules/upload` | Upload a file in the multipart field `rules` |
+| `POST` | `/api/v1/tests/run` | Run tests and return a `test_run_id` |
+| `GET` | `/api/v1/tests/results?id=<test_run_id>` | Fetch results with optional `page` and `page_size` parameters |
+
+The parse and upload endpoints report line errors in `errors`. The test endpoint returns `parse_errors` for partial failures and HTTP 400 when no rules can be parsed. See the [API reference](.agents/skills/snortx/references/api.md).
+
+## Development
+
+[Rule parser](internal/rules/) → [Worker pool](internal/engine/) → [Packets and PCAP](internal/packets/) → [Reports](internal/reports/)
+
+```bash
+CGO_ENABLED=0 go build -o snortx-api ./cmd/api
+CGO_ENABLED=0 go test ./internal/rules ./internal/reports
+```
+
+Read the [architecture notes](.agents/skills/snortx/references/architecture.md) or use the [project skill](.agents/skills/snortx/) with Pi, Claude Code, or OpenCode.
 
 ## License
 

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 308" width="1200" height="308" role="img" aria-labelledby="title desc">
+  <title id="title">snortx · Snort rules to PCAP</title>
+  <desc id="desc">The four bytes 74 65 73 74 spell test in the TCP payload of sample rule 1000001.</desc>
+  <defs>
+    <linearGradient id="back" x2="1" y2=".35">
+      <stop stop-color="#081526"/><stop offset="1" stop-color="#102d40"/>
+    </linearGradient>
+    <linearGradient id="board" x2="1" y2=".6">
+      <stop stop-color="#24517b"/><stop offset="1" stop-color="#12314d"/>
+    </linearGradient>
+    <linearGradient id="key" x2="0" y2="1">
+      <stop stop-color="#afffe4"/><stop offset="1" stop-color="#4ee1bf"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="16" cy="16" r="1.35" fill="#78cbe0" opacity=".25"/>
+    </pattern>
+    <g id="layer" stroke="#639fce" stroke-linejoin="round" stroke-width="1.5">
+      <path d="M0 0v14l236 87 128-48V39" fill="#0a2039"/>
+      <path d="M0 0l128-48 236 87-128 48Z" fill="url(#board)"/>
+      <path d="M236 87v14M26 9l128-48M52 19l128-48M78 29l128-48M104 38l128-48M130 48l128-48M156 57l128-48M182 67l128-48M208 77l128-48M32-12l236 87M64-24l236 87M96-36l236 87" opacity=".36"/>
+    </g>
+    <g id="byte" stroke-linejoin="round">
+      <path d="M0 0v14l54 20 86-32v-14" fill="#117c76" stroke="#43d0b1"/>
+      <path d="M54 20v14l86-32v-14" fill="#0f5d61"/>
+      <path d="M0 0l86-32 54 20-86 32Z" fill="url(#key)" stroke="#c3ffe8"/>
+    </g>
+  </defs>
+  <rect width="1200" height="308" rx="18" fill="url(#back)"/>
+  <rect width="1200" height="308" rx="18" fill="url(#grid)"/>
+  <g font-family="Menlo,Consolas,monospace">
+    <text x="65" y="62" font-size="17" fill="#79ebd1" letter-spacing="3">SNORT RULES <tspan fill="#88a6c7"> → </tspan> PCAP</text>
+    <text x="58" y="177" font-size="132" font-family="Arial,Helvetica,sans-serif" font-weight="bold" letter-spacing="-7" fill="#f4f9ff">snort<tspan dx="5" fill="#63f1c9">x</tspan></text>
+    <text x="67" y="250" textLength="348" lengthAdjust="spacingAndGlyphs" font-size="21" fill="#9bb9d8">sid:<tspan fill="#f3c282">1000001</tspan>;  content:<tspan fill="#77efd2">"test"</tspan>;</text>
+    <g stroke="#5591ae" stroke-width="1.5" fill="none">
+      <path d="M433 243h78l86-86h105M515 210l-27 27h-55M530 176l51-51h159M569 208l19-19h152"/>
+      <path d="M614 157h94M475 243h25" stroke="#6ff5d4" stroke-width="3"/>
+    </g>
+    <g fill="#72f3cf">
+      <circle cx="530" cy="176" r="4"/><circle cx="569" cy="208" r="4"/><circle cx="433" cy="243" r="4"/>
+    </g>
+    <g transform="translate(678 67)">
+      <use xlink:href="#layer" y="103" opacity=".7"/>
+      <use xlink:href="#layer" y="56"/>
+      <path d="M0 0v56M128-48V8M364 39v56M236 87v56" stroke="#72c5dc" stroke-dasharray="4 5"/>
+      <use xlink:href="#layer"/>
+      <g transform="translate(22 -1)" fill="#0c4041" font-weight="bold" font-size="24" text-anchor="middle">
+        <g><use xlink:href="#byte"/><text transform="matrix(1 .37 -.93 .4 70 1)">74</text></g>
+        <g transform="translate(58 21.5)"><use xlink:href="#byte"/><text transform="matrix(1 .37 -.93 .4 70 1)">65</text></g>
+        <g transform="translate(116 43)"><use xlink:href="#byte"/><text transform="matrix(1 .37 -.93 .4 70 1)">73</text></g>
+        <g transform="translate(174 64.5)"><use xlink:href="#byte"/><text transform="matrix(1 .37 -.93 .4 70 1)">74</text></g>
+      </g>
+    </g>
+    <path d="M980 105l54-54h105M1025 170h33l22-22h59M1025 218h33l22 22h59" stroke="#7bafc6" stroke-width="1.5" fill="none"/>
+    <g fill="#88f6d8"><circle cx="980" cy="105" r="4"/><circle cx="1025" cy="170" r="4"/><circle cx="1025" cy="218" r="4"/></g>
+    <g text-anchor="end" font-size="17" letter-spacing="2">
+      <text x="1140" y="42" fill="#88f6d8">PAYLOAD</text>
+      <text x="1140" y="139" fill="#bad4ed">TCP</text>
+      <text x="1140" y="231" fill="#bad4ed">IPv4</text>
+    </g>
+  </g>
+</svg>

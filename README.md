@@ -1,183 +1,113 @@
-# snortx
+![snortx · 从 Snort 规则生成 PCAP，示例载荷 test 对应十六进制 74 65 73 74](docs/assets/snortx.svg)
 
-snortx 是一个基于 Go 的 Snort 规则测试工具，用于解析 Snort 规则、生成匹配的 网络数据包、录制到 PCAP 文件，并生成 HTML/JSON 测试报告。
+<p align="center">
+  <strong>简体中文</strong> · <a href="README_EN.md">English</a>
+  &nbsp; / &nbsp; <a href="https://github.com/Sphinxes0o0/snortx/releases/latest">下载发布包</a>
+  &nbsp; / &nbsp; <a href="examples/sample.rules">示例规则</a>
+  &nbsp; / &nbsp; <a href="#rest-api">REST API</a>
+</p>
 
-## 功能特性
-
-- **规则解析** - 支持完整的 Snort 规则语法解析
-- **多行规则输入** - `ParseFile` / `ParseMulti` 支持多行规则聚合解析
-- **数据包生成** - 根据规则生成匹配的 gopacket 数据包
-- **PCAP 录制** - 将生成的数据包录制到 PCAP 文件
-- **测试报告** - 生成 HTML 和 JSON 格式的测试报告
-- **REST API** - 提供 HTTP API 接口
-- **并行处理** - 基于 Worker Pool 的并行规则处理
-- **端口扫描** - 提供 nmap/masscan 风格的高并发 TCP 端口扫描
-- **高速灌包** - 提供 hping3 风格的高并发定制包灌流能力
-
-## 支持的协议
-
-TCP, UDP, ICMP, IP (IPv4/IPv6), SCTP, DNS, ARP
-
-应用层协议标识符（http, https, ftp, ssh, smtp, dns 等）会自动映射为 TCP 传输。
-
-已落地的规则语义还包括：
-- `sameip`
-- `flags`
-- `dsize`
-- `itype` / `icode` / `icmp_id` / `icmp_seq`
+**snortx** 是用 Go 编写的 Snort 规则测试工具。它能从规则生成样本数据包，按规则编号（SID）保存 PCAP，并输出可筛选的 HTML 报告和供脚本处理的 JSON。你可以用它检查规则改动，或在没有真实流量时制作离线测试样本。
 
 ## 快速开始
 
-### 构建
+使用 [Go 1.25 或更高版本](go.mod) 构建离线 CLI。以下命令只写本地文件，不向网络发送数据包。
 
 ```bash
-# 构建 CLI
-go build -o snortx ./cmd/cli
+git clone https://github.com/Sphinxes0o0/snortx.git
+cd snortx
+CGO_ENABLED=0 go build -o snortx ./cmd/cli
 
-# 构建 API 服务器
-go build -o snortx-api ./cmd/api
-```
-
-### CLI 命令
-
-```bash
-# 解析规则
-./snortx parse examples/sample.rules
-
-# 生成数据包（不发送）
-./snortx generate examples/sample.rules
-
-# 验证规则（不生成数据包）
 ./snortx lint examples/sample.rules
-
-# 运行完整测试管道
-./snortx test examples/sample.rules -o /tmp/output
-
-# 批量测试多个文件
-./snortx batch rules1.rules rules2.rules
-
-# 启动 API 服务器
-./snortx-api serve --addr :8080
-
-# nmap/masscan 风格扫描（高并发）
-./snortx scan 192.168.1.0/24 --top-ports 20 --workers 1024 --rate 2000
-
-# hping3 风格高速灌包
-./snortx flood 10.0.0.10 --protocol tcp --port 80 --tcp-flags syn --workers 8 --rate 50000 --duration 10s --engine pcap
+./snortx test examples/sample.rules --mode pcap -w 1 -o "$PWD/output"
 ```
 
-### REST API
+[示例文件](examples/sample.rules)里有两条相互依赖的规则。SID `1000052` 设置 `testbit`，SID `1000053` 再检查它。`-w 1` 让它们按文件顺序执行。处理互相独立的规则时，可省略该参数，使用默认并行度。
 
-启动服务后访问 `http://localhost:8080/api/v1/health` 健康检查
+在 v1.0.0 上，示例的 `lint` 结果为 **0 个错误、4 条警告**。测试结果为 `Total: 90, Success: 90, Failed: 0`。警告指出需要复查的匹配条件，即使成功生成了数据包也值得检查。
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/v1/rules/upload` | 上传规则文件 |
-| POST | `/api/v1/rules/parse` | 解析规则文本 |
-| POST | `/api/v1/tests/run` | 运行测试管道 |
-| GET | `/api/v1/tests/results?id=<id>` | 获取测试结果 |
-| GET | `/api/v1/health` | 健康检查 |
+### 从规则找到数据包
 
-说明：
-- `/api/v1/rules/parse` 与 `/api/v1/rules/upload` 会返回 `errors` 数组用于透传逐行解析错误。
-- `/api/v1/tests/run` 当规则全部解析失败时返回 `400`，部分失败时在响应 `parse_errors` 中返回明细。
-
-发送引擎：
-- 当前默认 `pcap`（稳定可用）。
-- `sendmmsg` 引擎已实现（Linux 专用）。
-- `afpacket` 引擎已实现（Linux 专用）。
-
-### 配置文件
-
-snortx 使用 YAML 配置文件：
-
-```yaml
-app:
-  name: snortx
-  version: "1.0.0"
-
-engine:
-  worker_count: 0  # 0 = 自动 (NumCPU)
-  rule_timeout: 30s
-  total_timeout: 5m
-  output_dir: ./output
-  generator:
-    default_src_ip: "192.168.1.100"
-    default_dst_ip: "10.0.0.1"
-    default_src_port: 12345
-    default_dst_port: 80
-
-api:
-  address: ":8080"
-  cors_allowed_origins:
-    - "*"
-```
-
-## 架构
-
-```
-cmd/cli, cmd/api     → 入口点
-internal/rules       → Snort 规则解析（Parser, models）
-internal/packets     → 数据包生成（Generator）和 PCAP 写入（Sender）
-internal/engine      → 并行规则处理的 Worker Pool
-internal/reports     → JSON 和 HTML 报告生成
-internal/api         → HTTP 服务器、处理器、路由（gorilla/mux）
-pkg/config           → 配置结构和 YAML 加载
-```
-
-**数据流**: Parser → Engine（Worker Pool）→ Generator（创建数据包）→ Sender（写入 PCAP）
-
-**Engine 设计**: 使用 sync.WaitGroup 协调 Worker，sync.Mutex 线程安全聚合结果，缓冲通道（ruleChan, resultChan）大小为 workerCount*2。PCRE 模式使用内存缓存。
-
-## 测试
-
-```bash
-# 运行所有测试
-go test ./...
-
-# 运行单个测试
-go test ./internal/rules -run TestParseContentMatch -v
-```
-
-## 示例规则
+在示例文件中，第一条规则要求 TCP 载荷包含 `test`。
 
 ```snort
-# TCP 内容匹配
 alert tcp any any -> any any (msg:"TEST TCP content"; content:"test"; sid:1000001; rev:1;)
-
-# HTTP 流量
-alert tcp any any -> any 80 (msg:"HTTP traffic"; content:"GET"; nocase; sid:1000005; rev:1;)
-
-# PCRE 匹配
-alert tcp any any -> any any (msg:"TEST PCRE"; content:"GET /"; pcre:"/GET /"; sid:1000007; rev:1;)
-
-# 双向流量
-alert tcp any any <> any any (msg:"TEST bidirectional"; content:"test"; sid:1000027; rev:1;)
 ```
 
-## Agent Skill (pi-agent / Claude Code / OpenCode)
+在 Wireshark 中打开 `output/rule_1000001.pcap`，就能看到横幅里的四个字节 **`74 65 73 74`**。在 HTML 报告中搜索同一个 SID，可以找到该规则的处理结果。
 
-仓库自带 [Agent Skills](https://agentskills.io/specification) 包位于 `.agents/skills/snortx/`,让 AI 助手理解 snortx 的架构、命令和约定。三种 agent 的项目级 skills 目录都支持,自动发现:
+| 输出文件 | 用途 |
+| --- | --- |
+| `rule_<SID>.pcap` | 查看单条规则生成的数据包。同一目录下再次运行会覆盖同名文件。 |
+| `report_<run_id>.html` | 查看协议分布，按 SID、消息、协议或状态筛选结果。 |
+| `report_<run_id>.json` | 从 `failure_count` 读取失败数，在 `results` 中按 `rule_sid` 定位错误。 |
 
-- pi-agent → `.agents/skills/` 或 `.pi/skills/`
-- Claude Code → `.agents/skills/` 或 `.claude/skills/`
-- OpenCode → `.agents/skills/`
+> [!NOTE]
+> 报告中的 `success` 表示 snortx 完成了该规则的处理。要确认真实告警，还需要用目标 Snort 版本和配置读取生成的 PCAP，核对告警 SID。
 
-克隆仓库并进入后,agent 会自动加载。也支持装到全局:
+<details>
+<summary><strong>查看实测报告 · v1.0.0 · 90 条示例规则</strong></summary>
+
+![snortx HTML 报告，单个 worker 处理了 90 条规则，含协议分布、筛选框和按 SID 排列的结果](docs/assets/report.png)
+
+</details>
+
+## 下载与平台
+
+[v1.0.0 发布页](https://github.com/Sphinxes0o0/snortx/releases/tag/v1.0.0)提供 `snortx`、`snortx-api` 和对应压缩包的 SHA-256 校验文件。使用预编译版本时，请另行下载 [sample.rules](examples/sample.rules)。
+
+| 平台 | v1.0.0 发布包 |
+| --- | --- |
+| Linux | [x86-64](https://github.com/Sphinxes0o0/snortx/releases/download/v1.0.0/snortx-1.0.0-linux-amd64.tar.gz) · [ARM64](https://github.com/Sphinxes0o0/snortx/releases/download/v1.0.0/snortx-1.0.0-linux-arm64.tar.gz) |
+| macOS | [Apple Silicon](https://github.com/Sphinxes0o0/snortx/releases/download/v1.0.0/snortx-1.0.0-darwin-arm64.tar.gz) · 暂无 Intel Mac 发布包 |
+| Windows | 暂无原生发布包。当前 [sender.go](internal/packets/sender.go) 依赖 Unix 系统调用，Windows x64 交叉编译未通过。 |
+
+## 命令速查
+
+| 要做什么 | 命令 |
+| --- | --- |
+| 查看解析后的规则字段 | `./snortx parse examples/sample.rules --json` |
+| 检查规则并查看告警 | `./snortx lint examples/sample.rules` |
+| 只生成数据包并查看数量 | `./snortx generate examples/sample.rules` |
+| 比较两个文件中新增、删除或修改的规则 | `./snortx diff before.rules after.rules` |
+| 使用 YAML 配置并只生成 JSON 报告和 PCAP | `./snortx --config examples/snortx.yaml test examples/sample.rules -w 1 -r json` |
+
+参考 [YAML 示例](examples/snortx.yaml) 配置 `$HOME_NET` 等变量。[规则选项说明](.agents/skills/snortx/references/rule-options.md)列出了协议、内容匹配、PCRE 和状态条件等选项的支持范围。
+
+还可以用 `batch` 批量处理文件、用 `benchmark` 对比处理耗时，或进入 `repl` 交互式检查规则。CLI 另含端口扫描和流量压力测试功能，本文示例仅使用离线模式。
+
+## REST API
+
+CLI 自带 HTTP 服务。启动后，在另一个终端检查服务状态。
 
 ```bash
-# pi-agent
-cp -r .agents/skills/snortx ~/.pi/agent/skills/
-
-# Claude Code
-cp -r .agents/skills/snortx ~/.claude/skills/
-
-# OpenCode
-cp -r .agents/skills/snortx ~/.config/opencode/skills/
+./snortx serve --addr 127.0.0.1:8080
 ```
 
-调用方式:`/skill:snortx` 或对话中说 "use the snortx skill to ..."。Skill 内含 `references/` 子文档(架构、CLI 命令、规则选项、REST API),按需加载。
+```bash
+curl -fsS http://127.0.0.1:8080/api/v1/health
+```
 
-## License
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| `POST` | `/api/v1/rules/parse` | 解析 JSON 请求中 `rules` 字段的规则文本 |
+| `POST` | `/api/v1/rules/upload` | 接收 multipart 表单中名为 `rules` 的文件 |
+| `POST` | `/api/v1/tests/run` | 运行测试并返回 `test_run_id` |
+| `GET` | `/api/v1/tests/results?id=<test_run_id>` | 查询结果，可用 `page` 和 `page_size` 分页 |
+
+解析和上传接口会在 `errors` 中列出出错行。测试接口在部分规则无效时返回 `parse_errors`，没有可用规则时返回 HTTP 400。详见 [API 参考](.agents/skills/snortx/references/api.md)。
+
+## 开发与测试
+
+[规则解析](internal/rules/) → [任务调度](internal/engine/) → [数据包与 PCAP](internal/packets/) → [报告生成](internal/reports/)
+
+```bash
+CGO_ENABLED=0 go build -o snortx-api ./cmd/api
+CGO_ENABLED=0 go test ./internal/rules ./internal/reports
+```
+
+更多资料见[架构说明](.agents/skills/snortx/references/architecture.md)和[项目 Agent Skill](.agents/skills/snortx/)，可供 Pi、Claude Code 和 OpenCode 使用。
+
+## 许可证
 
 MIT
