@@ -11,8 +11,8 @@ import (
 
 // Pre-compiled regexes for parsing
 var (
-	pcreRe   = regexp.MustCompile(`pcre:\s*"/(.+)"/?([imsxAEGRUBPHDMCS]*)"?`)
-	hexRe    = regexp.MustCompile(`content:\s*(?:!)?["']?\|([^|]+)\|["']?`)
+	pcreRe    = regexp.MustCompile(`pcre:\s*"/(.+)"/?([imsxAEGRUBPHDMCS]*)"?`)
+	hexRe     = regexp.MustCompile(`content:\s*(?:!)?["']?\|([^|]+)\|["']?`)
 	contentRe = regexp.MustCompile(`content:\s*(?:!)?["']?([^"';]+)["']?`)
 )
 
@@ -528,7 +528,7 @@ func (p *Parser) parseOptions(opts string, ruleText string) (RuleID, string, []C
 		} else if strings.HasPrefix(part, "threshold:") {
 			// Validate threshold syntax
 			var thErr error
-				threshold, thErr = p.parseThreshold(part)
+			threshold, thErr = p.parseThreshold(part)
 			if thErr != nil {
 				return errRet(&ParseError{
 					CharOffset: offset,
@@ -541,7 +541,7 @@ func (p *Parser) parseOptions(opts string, ruleText string) (RuleID, string, []C
 		} else if strings.HasPrefix(part, "rate_filter:") {
 			// Validate rate_filter syntax
 			var rfErr error
-				rateFilter, rfErr = p.parseRateFilter(part)
+			rateFilter, rfErr = p.parseRateFilter(part)
 			if rfErr != nil {
 				return errRet(&ParseError{
 					CharOffset: offset,
@@ -554,7 +554,7 @@ func (p *Parser) parseOptions(opts string, ruleText string) (RuleID, string, []C
 		} else if strings.HasPrefix(part, "detection_filter:") {
 			// Validate detection_filter syntax
 			var dfErr error
-				detectionFilter, dfErr = p.parseDetectionFilter(part)
+			detectionFilter, dfErr = p.parseDetectionFilter(part)
 			if dfErr != nil {
 				return errRet(&ParseError{
 					CharOffset: offset,

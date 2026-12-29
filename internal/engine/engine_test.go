@@ -1055,10 +1055,10 @@ func TestEngine_FlowbitMultipleConditions(t *testing.T) {
 	}
 
 	tests := []struct {
-		name           string
-		flowbitState   map[string]bool
-		flowbits       []rules.Flowbit
-		wantResult     bool
+		name         string
+		flowbitState map[string]bool
+		flowbits     []rules.Flowbit
+		wantResult   bool
 	}{
 		{
 			name:         "both isset - both set",

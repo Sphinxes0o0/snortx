@@ -251,60 +251,60 @@ func TestHostResultCounts(t *testing.T) {
 
 func TestNewScannerDefaults(t *testing.T) {
 	tests := []struct {
-		name          string
-		cfg           ScanConfig
-		wantWorkers   int
-		wantTimeout   time.Duration
-		wantRate      int
+		name        string
+		cfg         ScanConfig
+		wantWorkers int
+		wantTimeout time.Duration
+		wantRate    int
 	}{
 		{
-			name:          "zero values get defaults",
-			cfg:           ScanConfig{},
-			wantWorkers:   256,
-			wantTimeout:   1200 * time.Millisecond,
-			wantRate:      0,
+			name:        "zero values get defaults",
+			cfg:         ScanConfig{},
+			wantWorkers: 256,
+			wantTimeout: 1200 * time.Millisecond,
+			wantRate:    0,
 		},
 		{
-			name:          "negative workers gets default",
-			cfg:           ScanConfig{Workers: -5},
-			wantWorkers:   256,
-			wantTimeout:   1200 * time.Millisecond,
-			wantRate:      0,
+			name:        "negative workers gets default",
+			cfg:         ScanConfig{Workers: -5},
+			wantWorkers: 256,
+			wantTimeout: 1200 * time.Millisecond,
+			wantRate:    0,
 		},
 		{
-			name:          "custom workers preserved",
-			cfg:           ScanConfig{Workers: 100},
-			wantWorkers:   100,
-			wantTimeout:   1200 * time.Millisecond,
-			wantRate:      0,
+			name:        "custom workers preserved",
+			cfg:         ScanConfig{Workers: 100},
+			wantWorkers: 100,
+			wantTimeout: 1200 * time.Millisecond,
+			wantRate:    0,
 		},
 		{
-			name:          "custom timeout preserved",
-			cfg:           ScanConfig{Timeout: 5 * time.Second},
-			wantWorkers:   256,
-			wantTimeout:   5 * time.Second,
-			wantRate:      0,
+			name:        "custom timeout preserved",
+			cfg:         ScanConfig{Timeout: 5 * time.Second},
+			wantWorkers: 256,
+			wantTimeout: 5 * time.Second,
+			wantRate:    0,
 		},
 		{
-			name:          "custom rate preserved",
-			cfg:           ScanConfig{Rate: 1000},
-			wantWorkers:   256,
-			wantTimeout:   1200 * time.Millisecond,
-			wantRate:      1000,
+			name:        "custom rate preserved",
+			cfg:         ScanConfig{Rate: 1000},
+			wantWorkers: 256,
+			wantTimeout: 1200 * time.Millisecond,
+			wantRate:    1000,
 		},
 		{
-			name:          "banner timeout default",
-			cfg:           ScanConfig{},
-			wantWorkers:   256,
-			wantTimeout:   1200 * time.Millisecond,
-			wantRate:      0,
+			name:        "banner timeout default",
+			cfg:         ScanConfig{},
+			wantWorkers: 256,
+			wantTimeout: 1200 * time.Millisecond,
+			wantRate:    0,
 		},
 		{
-			name:          "custom banner timeout",
-			cfg:           ScanConfig{BannerTimeout: 2 * time.Second},
-			wantWorkers:   256,
-			wantTimeout:   1200 * time.Millisecond,
-			wantRate:      0,
+			name:        "custom banner timeout",
+			cfg:         ScanConfig{BannerTimeout: 2 * time.Second},
+			wantWorkers: 256,
+			wantTimeout: 1200 * time.Millisecond,
+			wantRate:    0,
 		},
 	}
 
@@ -466,10 +466,10 @@ func TestRateLimiterTokenBucketRefill(t *testing.T) {
 
 func TestWorkerPoolScaling(t *testing.T) {
 	tests := []struct {
-		name           string
-		workers        int
-		portCount      int
-		wantPortCount  int
+		name          string
+		workers       int
+		portCount     int
+		wantPortCount int
 	}{
 		{"single worker", 1, 5, 5},
 		{"few workers", 4, 10, 10},

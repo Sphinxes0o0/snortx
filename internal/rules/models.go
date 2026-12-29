@@ -6,24 +6,24 @@ import "fmt"
 type ErrorPhase string
 
 const (
-	PhaseHeader   ErrorPhase = "header"
-	PhaseOptions  ErrorPhase = "options"
-	PhaseContent  ErrorPhase = "content"
-	PhasePCRE     ErrorPhase = "pcre"
-	PhaseFlow     ErrorPhase = "flow"
-	PhaseRuleID   ErrorPhase = "rule_id"
-	PhaseVLAN     ErrorPhase = "vlan"
-	PhaseFormat   ErrorPhase = "format"
+	PhaseHeader  ErrorPhase = "header"
+	PhaseOptions ErrorPhase = "options"
+	PhaseContent ErrorPhase = "content"
+	PhasePCRE    ErrorPhase = "pcre"
+	PhaseFlow    ErrorPhase = "flow"
+	PhaseRuleID  ErrorPhase = "rule_id"
+	PhaseVLAN    ErrorPhase = "vlan"
+	PhaseFormat  ErrorPhase = "format"
 )
 
 // ParseError represents a detailed parsing error with character-level precision
 type ParseError struct {
-	Line       int       `json:"line"`
-	CharOffset int       `json:"char_offset"`
+	Line       int        `json:"line"`
+	CharOffset int        `json:"char_offset"`
 	Phase      ErrorPhase `json:"phase"`
-	Message    string   `json:"message"`
-	RuleText   string   `json:"rule_text"`
-	Context    string   `json:"context,omitempty"` // Surrounding text for context
+	Message    string     `json:"message"`
+	RuleText   string     `json:"rule_text"`
+	Context    string     `json:"context,omitempty"` // Surrounding text for context
 }
 
 func (e *ParseError) Error() string {
@@ -59,28 +59,28 @@ type PCREMatch struct {
 // ByteTest represents a byte_test content modifier
 // byte_test:<count>, <operator>, <value>, <offset>[, options]
 type ByteTest struct {
-	Count    int     // number of bytes to extract
-	Operator string  // comparison operator: <, >, =, !, <=, >=
-	Value    uint64  // value to compare against
-	Offset   int     // offset from which to extract
-	Relative bool    // offset is relative to last match
-	BigEndian bool   // big endian (default is little)
-	LittleEndian bool // little endian
-	String   bool    // treat value as string
-	Negate   bool    // negate the comparison result
+	Count        int    // number of bytes to extract
+	Operator     string // comparison operator: <, >, =, !, <=, >=
+	Value        uint64 // value to compare against
+	Offset       int    // offset from which to extract
+	Relative     bool   // offset is relative to last match
+	BigEndian    bool   // big endian (default is little)
+	LittleEndian bool   // little endian
+	String       bool   // treat value as string
+	Negate       bool   // negate the comparison result
 }
 
 // ByteJump represents a byte_jump content modifier
 // byte_jump:<count>, <offset>[, options]
 type ByteJump struct {
-	Count    int     // number of bytes to extract
-	Offset   int     // offset from which to extract
-	Relative bool    // offset is relative to last match
-	BigEndian bool  // big endian (default is little)
+	Count        int  // number of bytes to extract
+	Offset       int  // offset from which to extract
+	Relative     bool // offset is relative to last match
+	BigEndian    bool // big endian (default is little)
 	LittleEndian bool // little endian
-	String   bool    // treat value as string
-	Align    int     // align to this boundary (0 = no align)
-	PostOffset int   // additional offset after jump
+	String       bool // treat value as string
+	Align        int  // align to this boundary (0 = no align)
+	PostOffset   int  // additional offset after jump
 }
 
 // FlowbitOp represents the type of flowbit operation
@@ -116,31 +116,31 @@ const (
 // threshold:type <type>, track <by>, count <count>, seconds <seconds>
 type Threshold struct {
 	Type    ThresholdType // limit, threshold, both, suppress
-	TrackBy string       // by_src, by_dst
-	Count   int          // number of matches
-	Seconds int          // time window in seconds
+	TrackBy string        // by_src, by_dst
+	Count   int           // number of matches
+	Seconds int           // time window in seconds
 }
 
 // RateFilterAction represents the action a rate_filter can take
 type RateFilterAction string
 
 const (
-	RateFilterDrop     RateFilterAction = "drop"
-	RateFilterAlert    RateFilterAction = "alert"
-	RateFilterLog     RateFilterAction = "log"
-	RateFilterPass    RateFilterAction = "pass"
-	RateFilterReject  RateFilterAction = "reject"
-	RateFilterSDrop   RateFilterAction = "sdrop"
+	RateFilterDrop   RateFilterAction = "drop"
+	RateFilterAlert  RateFilterAction = "alert"
+	RateFilterLog    RateFilterAction = "log"
+	RateFilterPass   RateFilterAction = "pass"
+	RateFilterReject RateFilterAction = "reject"
+	RateFilterSDrop  RateFilterAction = "sdrop"
 )
 
 // RateFilter represents a rate_filter option for dynamic rule modification
 // rate_filter:type <type>, track <by>, count <count>, seconds <seconds>, new_action <action>
 type RateFilter struct {
-	Type    string             // rate_filter type
-	TrackBy string             // by_src, by_dst
-	Count   int                // number of matches
-	Seconds int                // time window in seconds
-	Action  RateFilterAction   // new action to take
+	Type    string           // rate_filter type
+	TrackBy string           // by_src, by_dst
+	Count   int              // number of matches
+	Seconds int              // time window in seconds
+	Action  RateFilterAction // new action to take
 }
 
 // IPv6ExtensionHeader represents an IPv6 extension header option
@@ -154,51 +154,51 @@ type IPv6ExtensionHeader struct {
 // detection_filter:track <by>, count <n>, seconds <n>
 type DetectionFilter struct {
 	TrackBy string // by_src, by_dst
-	Count   int   // number of matches
-	Seconds int   // time window in seconds
+	Count   int    // number of matches
+	Seconds int    // time window in seconds
 }
 
 // DSizeOption represents payload size matching option
 // dsize:<n> or dsize:<n><><m> (range)
 type DSizeOption struct {
-	Op     string // comparison operator: >, <, <>, =, etc
-	Min    int    // minimum size (0 if not set)
-	Max    int    // maximum size (0 if not set)
-	IsRange bool  // true if range (<>) format
+	Op      string // comparison operator: >, <, <>, =, etc
+	Min     int    // minimum size (0 if not set)
+	Max     int    // maximum size (0 if not set)
+	IsRange bool   // true if range (<>) format
 }
 
 // HTTPModifier represents HTTP protocol modifiers
 type HTTPModifier struct {
-	Type    string // cookie, header, method, stat_code, stat_msg, uri
+	Type     string // cookie, header, method, stat_code, stat_msg, uri
 	Modifies string // raw, norm
-	Content   string // the content to match
+	Content  string // the content to match
 }
 
 type ParsedRule struct {
-	RawText         string            `json:"raw_text"`
-	Action          string            `json:"action"`
-	Protocol        string            `json:"protocol"`
-	SrcNet          string            `json:"src_network"`
-	SrcPorts        string            `json:"src_ports"`
-	DstNet          string            `json:"dst_network"`
-	DstPorts        string            `json:"dst_ports"`
-	Direction       string            `json:"direction"`
-	IsBidirectional bool              `json:"is_bidirectional"`
-	RuleID          RuleID            `json:"rule_id"`
-	Msg             string            `json:"msg"`
-	Contents        []ContentMatch    `json:"contents"`
-	PCREMatches     []PCREMatch       `json:"pcre_matches"`
-	ByteTests       []ByteTest        `json:"byte_tests,omitempty"`
-	ByteJumps       []ByteJump        `json:"byte_jumps,omitempty"`
-	Flow            string            `json:"flow,omitempty"`
-	Flowbits        []Flowbit         `json:"flowbits,omitempty"`
-	Threshold       *Threshold        `json:"threshold,omitempty"`
-	RateFilter      *RateFilter       `json:"rate_filter,omitempty"`
+	RawText         string                `json:"raw_text"`
+	Action          string                `json:"action"`
+	Protocol        string                `json:"protocol"`
+	SrcNet          string                `json:"src_network"`
+	SrcPorts        string                `json:"src_ports"`
+	DstNet          string                `json:"dst_network"`
+	DstPorts        string                `json:"dst_ports"`
+	Direction       string                `json:"direction"`
+	IsBidirectional bool                  `json:"is_bidirectional"`
+	RuleID          RuleID                `json:"rule_id"`
+	Msg             string                `json:"msg"`
+	Contents        []ContentMatch        `json:"contents"`
+	PCREMatches     []PCREMatch           `json:"pcre_matches"`
+	ByteTests       []ByteTest            `json:"byte_tests,omitempty"`
+	ByteJumps       []ByteJump            `json:"byte_jumps,omitempty"`
+	Flow            string                `json:"flow,omitempty"`
+	Flowbits        []Flowbit             `json:"flowbits,omitempty"`
+	Threshold       *Threshold            `json:"threshold,omitempty"`
+	RateFilter      *RateFilter           `json:"rate_filter,omitempty"`
 	IPv6ExtHeaders  []IPv6ExtensionHeader `json:"ipv6_ext_headers,omitempty"`
-	DetectionFilter *DetectionFilter    `json:"detection_filter,omitempty"`
-	DSize          *DSizeOption        `json:"dsize,omitempty"`
-	HTTPModifiers  []HTTPModifier      `json:"http_modifiers,omitempty"`
-	NoAlert         bool              `json:"no_alert,omitempty"`
-	Options         map[string]string `json:"options,omitempty"`
-	VLANID          uint16            `json:"vlan_id,omitempty"`
+	DetectionFilter *DetectionFilter      `json:"detection_filter,omitempty"`
+	DSize           *DSizeOption          `json:"dsize,omitempty"`
+	HTTPModifiers   []HTTPModifier        `json:"http_modifiers,omitempty"`
+	NoAlert         bool                  `json:"no_alert,omitempty"`
+	Options         map[string]string     `json:"options,omitempty"`
+	VLANID          uint16                `json:"vlan_id,omitempty"`
 }

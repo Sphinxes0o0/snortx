@@ -14,14 +14,14 @@ type TestRunResult struct {
 }
 
 type TestResult struct {
-	RuleSID      int       `json:"rule_sid"`
-	RuleMsg     string    `json:"rule_msg"`
-	Protocol    string    `json:"protocol"`
-	PacketsGen  int       `json:"packets_generated"`
-	PacketsSent int       `json:"packets_sent"`
-	PCAPPath    string    `json:"pcap_path"`
-	Status      string    `json:"status"`
-	Error       string    `json:"error,omitempty"`
+	RuleSID     int           `json:"rule_sid"`
+	RuleMsg     string        `json:"rule_msg"`
+	Protocol    string        `json:"protocol"`
+	PacketsGen  int           `json:"packets_generated"`
+	PacketsSent int           `json:"packets_sent"`
+	PCAPPath    string        `json:"pcap_path"`
+	Status      string        `json:"status"`
+	Error       string        `json:"error,omitempty"`
 	Duration    time.Duration `json:"duration"`
 }
 

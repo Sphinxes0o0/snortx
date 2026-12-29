@@ -400,15 +400,15 @@ func TestJSONGenerator_CompletedAtIsSet(t *testing.T) {
 
 func TestJSONGenerator_DataAggregation(t *testing.T) {
 	tests := []struct {
-		name            string
-		results         []*TestResult
-		wantTotalRules  int
+		name             string
+		results          []*TestResult
+		wantTotalRules   int
 		wantSuccessCount int
 		wantFailureCount int
 	}{
 		{
-			name:            "all success",
-			results:         []*TestResult{
+			name: "all success",
+			results: []*TestResult{
 				{RuleSID: 1, Status: "success"},
 				{RuleSID: 2, Status: "success"},
 				{RuleSID: 3, Status: "success"},
@@ -418,8 +418,8 @@ func TestJSONGenerator_DataAggregation(t *testing.T) {
 			wantFailureCount: 0,
 		},
 		{
-			name:            "all failed",
-			results:         []*TestResult{
+			name: "all failed",
+			results: []*TestResult{
 				{RuleSID: 1, Status: "failed", Error: "err1"},
 				{RuleSID: 2, Status: "failed", Error: "err2"},
 			},
@@ -428,8 +428,8 @@ func TestJSONGenerator_DataAggregation(t *testing.T) {
 			wantFailureCount: 2,
 		},
 		{
-			name:            "mixed",
-			results:         []*TestResult{
+			name: "mixed",
+			results: []*TestResult{
 				{RuleSID: 1, Status: "success"},
 				{RuleSID: 2, Status: "failed", Error: "err"},
 				{RuleSID: 3, Status: "success"},
@@ -440,8 +440,8 @@ func TestJSONGenerator_DataAggregation(t *testing.T) {
 			wantFailureCount: 2,
 		},
 		{
-			name:            "empty",
-			results:         []*TestResult{},
+			name:             "empty",
+			results:          []*TestResult{},
 			wantTotalRules:   0,
 			wantSuccessCount: 0,
 			wantFailureCount: 0,
@@ -493,9 +493,9 @@ func TestJSONGenerator_DataAggregation(t *testing.T) {
 
 func TestHTMLGenerator_Generate_TableDriven(t *testing.T) {
 	tests := []struct {
-		name      string
-		result    *TestRunResult
-		wantErr   bool
+		name       string
+		result     *TestRunResult
+		wantErr    bool
 		validateFn func(t *testing.T, path string, content string)
 	}{
 		{
@@ -678,8 +678,8 @@ func TestHTMLGenerator_HTMLEscaping(t *testing.T) {
 			},
 		},
 		{
-			name:    "error message with HTML",
-			ruleMsg: "Normal message",
+			name:     "error message with HTML",
+			ruleMsg:  "Normal message",
 			errorMsg: `<script>alert('error')</script>`,
 			checkFn: func(t *testing.T, content string) {
 				// Error message in title attribute should be escaped
@@ -722,11 +722,11 @@ func TestHTMLGenerator_HTMLEscaping(t *testing.T) {
 				FailureCount: 0,
 				Results: []*TestResult{
 					{
-						RuleSID:   1,
-						RuleMsg:   tt.ruleMsg,
-						Status:    "success",
-						Protocol:  "tcp",
-						PCAPPath:  "/tmp/test.pcap",
+						RuleSID:     1,
+						RuleMsg:     tt.ruleMsg,
+						Status:      "success",
+						Protocol:    "tcp",
+						PCAPPath:    "/tmp/test.pcap",
 						PacketsSent: 1,
 					},
 				},
@@ -755,9 +755,9 @@ func TestHTMLGenerator_HTMLEscaping(t *testing.T) {
 
 func TestHTMLGenerator_TemplateRendering(t *testing.T) {
 	tests := []struct {
-		name      string
-		result    *TestRunResult
-		checkFn   func(t *testing.T, content string)
+		name    string
+		result  *TestRunResult
+		checkFn func(t *testing.T, content string)
 	}{
 		{
 			name: "SID displayed correctly",
@@ -869,9 +869,9 @@ func TestHTMLGenerator_TemplateRendering(t *testing.T) {
 
 func TestTestRunResult_Struct(t *testing.T) {
 	tests := []struct {
-		name     string
-		result   *TestRunResult
-		checkFn  func(t *testing.T, result *TestRunResult)
+		name    string
+		result  *TestRunResult
+		checkFn func(t *testing.T, result *TestRunResult)
 	}{
 		{
 			name:   "new result has correct initial state",
@@ -898,7 +898,7 @@ func TestTestRunResult_Struct(t *testing.T) {
 			},
 		},
 		{
-			name:   "PCAPFiles accumulates",
+			name: "PCAPFiles accumulates",
 			result: func() *TestRunResult {
 				r := NewTestRunResult()
 				r.AddResult(&TestResult{RuleSID: 1, PCAPPath: "/tmp/pcap1.pcap"})
@@ -923,11 +923,11 @@ func TestTestRunResult_Struct(t *testing.T) {
 
 func TestTestRunResult_AddResult_EdgeCases(t *testing.T) {
 	tests := []struct {
-		name           string
-		results        []*TestResult
-		wantTotal      int
-		wantSuccess    int
-		wantFailure    int
+		name        string
+		results     []*TestResult
+		wantTotal   int
+		wantSuccess int
+		wantFailure int
 	}{
 		{
 			name:        "single success",
@@ -988,15 +988,15 @@ func TestTestResult_Fields(t *testing.T) {
 		{
 			name: "all fields set",
 			result: &TestResult{
-				RuleSID:      123,
-				RuleMsg:      "Test message",
-				Protocol:     "tcp",
-				PacketsGen:   10,
-				PacketsSent:  8,
-				PCAPPath:     "/output/rule_123.pcap",
-				Status:       "success",
-				Error:        "",
-				Duration:     150 * time.Millisecond,
+				RuleSID:     123,
+				RuleMsg:     "Test message",
+				Protocol:    "tcp",
+				PacketsGen:  10,
+				PacketsSent: 8,
+				PCAPPath:    "/output/rule_123.pcap",
+				Status:      "success",
+				Error:       "",
+				Duration:    150 * time.Millisecond,
 			},
 			check: func(t *testing.T, r *TestResult) {
 				if r.RuleSID != 123 {
@@ -1022,10 +1022,10 @@ func TestTestResult_Fields(t *testing.T) {
 		{
 			name: "error field populated",
 			result: &TestResult{
-				RuleSID:   456,
-				Status:    "failed",
-				Error:     "PCRE mismatch",
-				Protocol:  "udp",
+				RuleSID:  456,
+				Status:   "failed",
+				Error:    "PCRE mismatch",
+				Protocol: "udp",
 			},
 			check: func(t *testing.T, r *TestResult) {
 				if r.Error != "PCRE mismatch" {
@@ -1044,8 +1044,8 @@ func TestTestResult_Fields(t *testing.T) {
 
 func TestJSONGenerator_OutputPath(t *testing.T) {
 	tests := []struct {
-		name     string
-		testRunID string
+		name         string
+		testRunID    string
 		wantContains string
 	}{
 		{
@@ -1088,8 +1088,8 @@ func TestJSONGenerator_OutputPath(t *testing.T) {
 
 func TestHTMLGenerator_OutputPath(t *testing.T) {
 	tests := []struct {
-		name      string
-		testRunID string
+		name         string
+		testRunID    string
 		wantContains string
 	}{
 		{

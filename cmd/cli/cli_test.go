@@ -12,8 +12,8 @@ import (
 func TestContainsHelper(t *testing.T) {
 	// Test the contains helper from main package
 	tests := []struct {
-		s   string
-		c   rune
+		s    string
+		c    rune
 		want bool
 	}{
 		{"hello", 'h', true},
@@ -142,10 +142,10 @@ func TestLintRule_WithNegatedContent(t *testing.T) {
 	generator := packets.NewGenerator()
 
 	rule := &rules.ParsedRule{
-		Protocol:  "tcp",
-		RuleID:    rules.RuleID{SID: 1},
-		Msg:       "test",
-		Contents:  []rules.ContentMatch{{IsNegated: true, Raw: []byte("blocked")}},
+		Protocol: "tcp",
+		RuleID:   rules.RuleID{SID: 1},
+		Msg:      "test",
+		Contents: []rules.ContentMatch{{IsNegated: true, Raw: []byte("blocked")}},
 	}
 
 	issues := validateRule(rule, generator)

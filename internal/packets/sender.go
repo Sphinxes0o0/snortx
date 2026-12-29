@@ -15,6 +15,7 @@ import (
 	"github.com/google/gopacket"
 	"github.com/google/gopacket/layers"
 	"github.com/google/gopacket/pcapgo"
+
 	"github.com/user/snortx/internal/rules"
 )
 
@@ -257,10 +258,10 @@ func (s *Sender) SendAndRecord(rule *rules.ParsedRule, packets []gopacket.Packet
 // BurstSender provides batched packet sending via a single writer goroutine.
 // This avoids pcap handle contention when multiple goroutines call WritePacketData.
 type BurstSender struct {
-	sender  *Sender
+	sender   *Sender
 	packetCh chan []byte
-	done    chan struct{}
-	wg      sync.WaitGroup
+	done     chan struct{}
+	wg       sync.WaitGroup
 }
 
 // Ensure *BurstSender implements PacketInjector
@@ -272,9 +273,9 @@ func NewBurstSender(sender *Sender, queueSize int) *BurstSender {
 		queueSize = 4096
 	}
 	bs := &BurstSender{
-		sender:  sender,
+		sender:   sender,
 		packetCh: make(chan []byte, queueSize),
-		done:    make(chan struct{}),
+		done:     make(chan struct{}),
 	}
 	bs.wg.Add(1)
 	go bs.writerLoop()
@@ -319,7 +320,6 @@ func (bs *BurstSender) Close() {
 	close(bs.done)
 	bs.wg.Wait()
 }
-
 
 // RawSocketInjector uses raw sockets for packet injection.
 // Raw sockets bypass some pcap/libpcap overhead on macOS.

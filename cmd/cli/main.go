@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+
 	"github.com/user/snortx/internal/api"
 	"github.com/user/snortx/internal/engine"
 	"github.com/user/snortx/internal/packets"

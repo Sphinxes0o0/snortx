@@ -7,9 +7,9 @@ import (
 
 // PCREIssue represents an issue found in PCRE pattern analysis
 type PCREIssue struct {
-	Pattern   string
+	Pattern  string
 	Severity string // "error", "warning"
-	Message   string
+	Message  string
 }
 
 // AnalyzePCRE performs static analysis on a PCRE pattern to detect potential issues
@@ -19,9 +19,9 @@ func AnalyzePCRE(pattern string, modifiers string) []PCREIssue {
 	// Check for empty pattern
 	if pattern == "" {
 		issues = append(issues, PCREIssue{
-			Pattern:   pattern,
+			Pattern:  pattern,
 			Severity: "error",
-			Message:   "empty pattern",
+			Message:  "empty pattern",
 		})
 		return issues
 	}
@@ -29,36 +29,36 @@ func AnalyzePCRE(pattern string, modifiers string) []PCREIssue {
 	// Check for nested quantifiers (ReDoS risk)
 	if hasNestedQuantifiers(pattern) {
 		issues = append(issues, PCREIssue{
-			Pattern:   pattern,
-			Severity:  "warning",
-			Message:   "nested quantifiers detected - potential for catastrophic backtracking",
+			Pattern:  pattern,
+			Severity: "warning",
+			Message:  "nested quantifiers detected - potential for catastrophic backtracking",
 		})
 	}
 
 	// Check for overlapping alternation
 	if hasOverlappingAlternation(pattern) {
 		issues = append(issues, PCREIssue{
-			Pattern:   pattern,
-			Severity:  "warning",
-			Message:   "alternation with overlapping patterns may cause backtracking",
+			Pattern:  pattern,
+			Severity: "warning",
+			Message:  "alternation with overlapping patterns may cause backtracking",
 		})
 	}
 
 	// Check for unanchored patterns with quantifiers at end
 	if hasUnanchoredQuantifiers(pattern) {
 		issues = append(issues, PCREIssue{
-			Pattern:   pattern,
-			Severity:  "warning",
-			Message:   "unanchored pattern with trailing quantifier may cause excessive backtracking",
+			Pattern:  pattern,
+			Severity: "warning",
+			Message:  "unanchored pattern with trailing quantifier may cause excessive backtracking",
 		})
 	}
 
 	// Check for extremely long character classes
 	if hasLargeCharClass(pattern) {
 		issues = append(issues, PCREIssue{
-			Pattern:   pattern,
-			Severity:  "warning",
-			Message:   "large character class may cause performance issues",
+			Pattern:  pattern,
+			Severity: "warning",
+			Message:  "large character class may cause performance issues",
 		})
 	}
 
@@ -66,9 +66,9 @@ func AnalyzePCRE(pattern string, modifiers string) []PCREIssue {
 	_, goErr := regexp.Compile(pattern)
 	if goErr != nil {
 		issues = append(issues, PCREIssue{
-			Pattern:   pattern,
-			Severity:  "error",
-			Message:   "invalid regex pattern: " + goErr.Error(),
+			Pattern:  pattern,
+			Severity: "error",
+			Message:  "invalid regex pattern: " + goErr.Error(),
 		})
 	}
 

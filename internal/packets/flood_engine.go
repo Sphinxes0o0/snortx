@@ -103,7 +103,7 @@ func (fe *FloodEngine) Run(packetData []byte, count int64, duration time.Duratio
 		Failed:    atomic.LoadInt64(&failed),
 		Attempted: atomic.LoadInt64(&attempted),
 		Duration:  elapsed,
-		PPS:      float64(totalSent) / elapsed.Seconds(),
+		PPS:       float64(totalSent) / elapsed.Seconds(),
 	}
 }
 

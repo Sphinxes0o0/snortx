@@ -385,7 +385,7 @@ func TestMergeConfig(t *testing.T) {
 			},
 		},
 		{
-			name: "empty config preserves all defaults",
+			name:     "empty config preserves all defaults",
 			override: Config{},
 			check: func(t *testing.T, result *Config) {
 				defaults := LoadDefault()

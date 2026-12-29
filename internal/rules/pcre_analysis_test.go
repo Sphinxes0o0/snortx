@@ -57,10 +57,10 @@ func TestAnalyzePCRE_ValidPattern(t *testing.T) {
 
 func TestAnalyzePCRE_InvalidPattern(t *testing.T) {
 	patterns := []string{
-		"[",           // unclosed bracket
-		"(",           // unclosed paren
-		"**",          // nothing to repeat
-		"+++",         // nothing to repeat
+		"[",   // unclosed bracket
+		"(",   // unclosed paren
+		"**",  // nothing to repeat
+		"+++", // nothing to repeat
 	}
 
 	for _, p := range patterns {

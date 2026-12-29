@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+
 	"github.com/user/snortx/internal/packets"
 	"github.com/user/snortx/internal/rules"
 )
@@ -545,17 +546,17 @@ func printFloodStats(stop <-chan struct{}, sent *int64, failed *int64, interval 
 
 // FloodStats holds flood execution statistics for JSON output
 type FloodStats struct {
-	Sent      int64   `json:"sent"`
-	Failed    int64   `json:"failed"`
-	Attempted int64   `json:"attempted"`
-	Duration  string  `json:"duration"`
-	PPS       float64 `json:"pps"`
-	Target    string  `json:"target"`
-	Protocol  string  `json:"protocol"`
-	Port      int     `json:"port"`
-	Workers   int     `json:"workers"`
-	Engine    string  `json:"engine"`
-	PacketSize int    `json:"packet_size,omitempty"`
+	Sent       int64   `json:"sent"`
+	Failed     int64   `json:"failed"`
+	Attempted  int64   `json:"attempted"`
+	Duration   string  `json:"duration"`
+	PPS        float64 `json:"pps"`
+	Target     string  `json:"target"`
+	Protocol   string  `json:"protocol"`
+	Port       int     `json:"port"`
+	Workers    int     `json:"workers"`
+	Engine     string  `json:"engine"`
+	PacketSize int     `json:"packet_size,omitempty"`
 }
 
 func printFloodStatsJSON(stop <-chan struct{}, sent *int64, failed *int64, attempted *int64, interval time.Duration, target, protocol string, port, workers, packetSize int, engine string) {

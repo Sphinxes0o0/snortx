@@ -51,10 +51,10 @@ func TestNewSenderWithModeAndEngine_Combinations(t *testing.T) {
 	tmpDir := t.TempDir()
 
 	tests := []struct {
-		name      string
-		mode      SendMode
-		engine    TxEngine
-		wantErr   bool
+		name        string
+		mode        SendMode
+		engine      TxEngine
+		wantErr     bool
 		errContains string
 	}{
 		{
@@ -100,10 +100,10 @@ func TestNewSenderWithModeAndEngine_Combinations(t *testing.T) {
 			wantErr: false, // AFpacket returns nil injector (created by CLI)
 		},
 		{
-			name:    "Invalid engine",
-			mode:    ModePCAP,
-			engine:  TxEngine("invalid"),
-			wantErr: true,
+			name:        "Invalid engine",
+			mode:        ModePCAP,
+			engine:      TxEngine("invalid"),
+			wantErr:     true,
 			errContains: "invalid tx engine",
 		},
 	}

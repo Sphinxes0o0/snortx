@@ -9,13 +9,13 @@ import (
 )
 
 type JSONGenerator struct {
-	OutputDir    string
+	OutputDir   string
 	PrettyPrint bool
 }
 
 func NewJSONGenerator(outputDir string) *JSONGenerator {
 	return &JSONGenerator{
-		OutputDir:    outputDir,
+		OutputDir:   outputDir,
 		PrettyPrint: true,
 	}
 }
