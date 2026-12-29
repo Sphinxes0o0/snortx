@@ -1,6 +1,7 @@
 package packets
 
 import (
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -9,15 +10,15 @@ import (
 type mockInjector struct {
 	failAll   bool
 	failCount int // fail first N calls
-	called    int
+	called    atomic.Int64
 }
 
 func (m *mockInjector) WritePacket(data []byte) error {
-	m.called++
+	call := m.called.Add(1)
 	if m.failAll {
 		return &mockError{"injected error"}
 	}
-	if m.failCount > 0 && m.called <= m.failCount {
+	if m.failCount > 0 && call <= int64(m.failCount) {
 		return &mockError{"injected error"}
 	}
 	return nil

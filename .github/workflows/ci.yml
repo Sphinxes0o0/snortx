@@ -57,8 +57,19 @@ jobs:
       - name: Install libpcap
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libpcap-dev
 
-      - name: Test
-        run: go test -race -count=1 -short ./... 2>&1 | tee test-output.txt
+      - name: Check module metadata
+        run: |
+          go mod verify
+          go mod tidy -diff
+
+      - name: Compile integration tests without accessing network devices
+        run: go test -tags=integration -run '^$' ./...
+
+      - name: Run unit tests with the race detector
+        shell: bash
+        run: |
+          set -o pipefail
+          go test -race -count=1 -short ./... 2>&1 | tee test-output.txt
 
       - name: Upload test results
         if: always()
