@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -36,18 +37,16 @@ type Engine struct {
 	sender    *packets.Sender
 
 	WorkerCount int
-	ruleChan    chan *rules.ParsedRule
 	resultChan  chan *packets.SendResult
 
-	wg sync.WaitGroup
 	mu sync.Mutex
+	wg sync.WaitGroup
 
 	testRunResult *reports.TestRunResult
 	pcreCache     map[string]*cachedRegex
 
 	// flowbitState tracks flowbit states for stateful rule processing
 	flowbitState map[string]bool
-	flowbitMu    sync.RWMutex
 }
 
 type EngineConfig struct {
@@ -67,8 +66,6 @@ func New(cfg EngineConfig) (*Engine, error) {
 		generator:     cfg.Generator,
 		sender:        cfg.Sender,
 		WorkerCount:   workerCount,
-		ruleChan:      make(chan *rules.ParsedRule, workerCount*2),
-		resultChan:    make(chan *packets.SendResult, workerCount*2),
 		testRunResult: reports.NewTestRunResult(),
 		pcreCache:     make(map[string]*cachedRegex),
 	}
@@ -80,30 +77,40 @@ func New(cfg EngineConfig) (*Engine, error) {
 
 func (e *Engine) Run(parsedRules []*rules.ParsedRule) (*reports.TestRunResult, error) {
 	// Reset channels and result for each run
-	e.ruleChan = make(chan *rules.ParsedRule, e.WorkerCount*2)
 	e.resultChan = make(chan *packets.SendResult, e.WorkerCount*2)
 	e.testRunResult = reports.NewTestRunResult()
 	e.testRunResult.TestRunID = fmt.Sprintf("run_%d", time.Now().Unix())
 	e.testRunResult.StartedAt = time.Now()
 
-	// Reset flowbit state for this run
-	e.flowbitMu.Lock()
 	e.flowbitState = make(map[string]bool)
-	e.flowbitMu.Unlock()
 
-	for i := 0; i < e.WorkerCount; i++ {
-		e.wg.Add(1)
-		go e.worker(i)
+	// Only one worker may observe or change flowbits. Route those rules to a
+	// FIFO in file order, while independent rules share the remaining workers.
+	// With one worker, the common FIFO already preserves the entire input order.
+	workers := e.WorkerCount
+	jobs := make(chan *rules.ParsedRule, workers*2)
+	var ordered chan *rules.ParsedRule
+	if workers > 1 && slices.ContainsFunc(parsedRules, hasFlowbits) {
+		ordered = make(chan *rules.ParsedRule, workers*2)
+		e.wg.Go(func() { e.worker(ordered) })
+		workers--
+	}
+	for range workers {
+		e.wg.Go(func() { e.worker(jobs) })
 	}
 
 	go func() {
 		for _, rule := range parsedRules {
-			e.ruleChan <- rule
+			if ordered != nil && hasFlowbits(rule) {
+				ordered <- rule
+			} else {
+				jobs <- rule
+			}
 		}
-		close(e.ruleChan)
-	}()
-
-	go func() {
+		close(jobs)
+		if ordered != nil {
+			close(ordered)
+		}
 		e.wg.Wait()
 		close(e.resultChan)
 	}()
@@ -130,10 +137,12 @@ func (e *Engine) Run(parsedRules []*rules.ParsedRule) (*reports.TestRunResult, e
 	return e.testRunResult, nil
 }
 
-func (e *Engine) worker(id int) {
-	defer e.wg.Done()
+func hasFlowbits(rule *rules.ParsedRule) bool {
+	return len(rule.Flowbits) > 0
+}
 
-	for rule := range e.ruleChan {
+func (e *Engine) worker(jobs <-chan *rules.ParsedRule) {
+	for rule := range jobs {
 		e.processRule(rule)
 	}
 }
@@ -141,12 +150,7 @@ func (e *Engine) worker(id int) {
 func (e *Engine) processRule(rule *rules.ParsedRule) {
 	start := time.Now()
 
-	// Phase 1: Check flowbit conditions with RLock
-	e.flowbitMu.RLock()
-	flowbitOK := e.checkFlowbits(rule)
-	e.flowbitMu.RUnlock()
-
-	if !flowbitOK {
+	if !e.checkFlowbits(rule) {
 		e.resultChan <- &packets.SendResult{
 			RuleSID:  rule.RuleID.SID,
 			RuleMsg:  rule.Msg,
@@ -157,7 +161,7 @@ func (e *Engine) processRule(rule *rules.ParsedRule) {
 		return
 	}
 
-	// Phase 2: Generate packets (no flowbit access)
+	// Generate packets
 	pkts, err := e.generator.Generate(rule)
 	if err != nil {
 		e.resultChan <- &packets.SendResult{
@@ -170,7 +174,7 @@ func (e *Engine) processRule(rule *rules.ParsedRule) {
 		return
 	}
 
-	// Phase 3: Validate PCRE if present (no flowbit access)
+	// Validate PCRE if present
 	if len(rule.PCREMatches) > 0 {
 		payload := pkts[0].Data()
 		if err := e.validatePCRE(rule.PCREMatches, payload); err != nil {
@@ -185,7 +189,7 @@ func (e *Engine) processRule(rule *rules.ParsedRule) {
 		}
 	}
 
-	// Phase 4: Send and record (no flowbit access)
+	// Send and record
 	result := e.sender.SendAndRecord(rule, pkts)
 	result.RuleSID = rule.RuleID.SID
 	result.RuleMsg = rule.Msg
@@ -193,19 +197,14 @@ func (e *Engine) processRule(rule *rules.ParsedRule) {
 	result.PacketsGen = len(pkts)
 	result.Duration = time.Since(start)
 
-	// Phase 5: Set flowbits after successful match
-	// Note: This is not fully atomic with the check above, but flowbit operations
-	// are typically used for rule chaining where some degree of non-atomicity is acceptable.
-	// For strict atomicity, a different locking scheme would be needed.
-	e.flowbitMu.Lock()
-	e.setFlowbitsInternal(rule)
-	e.flowbitMu.Unlock()
+	if result.Status == "success" && hasFlowbits(rule) {
+		e.setFlowbits(rule)
+	}
 
 	e.resultChan <- &result
 }
 
 // checkFlowbits checks if flowbit conditions are met for a rule.
-// Caller must hold flowbitMu.RLock().
 func (e *Engine) checkFlowbits(rule *rules.ParsedRule) bool {
 	if len(rule.Flowbits) == 0 {
 		return true
@@ -228,13 +227,6 @@ func (e *Engine) checkFlowbits(rule *rules.ParsedRule) bool {
 
 // setFlowbits sets flowbit states after a successful rule match
 func (e *Engine) setFlowbits(rule *rules.ParsedRule) {
-	e.flowbitMu.Lock()
-	defer e.flowbitMu.Unlock()
-	e.setFlowbitsInternal(rule)
-}
-
-// setFlowbitsInternal modifies flowbit state. Caller must hold flowbitMu.
-func (e *Engine) setFlowbitsInternal(rule *rules.ParsedRule) {
 	for _, fb := range rule.Flowbits {
 		switch fb.Op {
 		case rules.FlowbitSet:
@@ -354,7 +346,7 @@ func sortPCREEntries(entries []pcreCacheEntry) {
 }
 
 func (e *Engine) Stop() {
-	// Note: ruleChan is closed by the sender goroutine in Run(),
+	// Run closes the work queues after dispatching all rules,
 	// so we only wait for workers to finish. This is safe to call
 	// even after Run() completes.
 	e.wg.Wait()

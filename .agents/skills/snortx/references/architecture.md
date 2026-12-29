@@ -25,7 +25,7 @@ Snort rule text
 rules.Parser.ParseFile / ParseMulti / ParseRule
    │  returns *rules.ParseResult (Rules + Errors)
    ▼
-engine.Engine.Run(rules) ──► ruleChan (buffered, size = workers*2)
+engine.Engine.Run(rules) ──► shared queue + ordered flowbit queue
    │
    ▼  N workers
 Generator.Generate(*rules.ParsedRule) → []gopacket.Packet
@@ -63,7 +63,7 @@ reports.WriteJSON / WriteHTML → ./output/
 ### `internal/engine`
 - `Engine` — `Run(rules []*ParsedRule) (*TestRunResult, error)`; creates fresh channels each call
 - Fields: `WorkerCount`, `Generator`, `Sender`, `pcreCache map[string]*regexp.Regexp` (cap ~1000, evicts oldest half at 1200), `testRunResult`
-- Buffered channels `ruleChan`, `resultChan` (size = `WorkerCount*2`)
+- With multiple workers, one FIFO handles all rules that read or change flowbits in file order. Other rules share the remaining workers. With no flowbits, all workers share one queue.
 - `sync.WaitGroup` for worker coordination, `sync.Mutex` for result aggregation
 
 ### `internal/scanner`

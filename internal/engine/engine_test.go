@@ -413,7 +413,7 @@ func TestEngine_ConcurrentRuleGeneration(t *testing.T) {
 	wg.Wait()
 }
 
-func TestEngine_ConcurrentFlowbitWrites(t *testing.T) {
+func TestEngine_FlowbitWritesWithMultipleWorkers(t *testing.T) {
 	tmpDir := t.TempDir()
 	generator := packets.NewGenerator()
 	sender, _ := packets.NewSender(tmpDir, "lo0")
@@ -811,11 +811,6 @@ func TestEngine_PCRECacheModifiers(t *testing.T) {
 
 // =============================================================================
 // Flowbit Processing Tests
-//
-// NOTE: The flowbit tests use direct method calls to checkFlowbits() and
-// setFlowbits() because the engine's processRule() has a deadlock bug where
-// it holds flowbitMu.Lock() before calling checkFlowbits() which tries to
-// acquire flowbitMu.RLock() - an RWMutex cannot upgrade from write to read lock.
 // =============================================================================
 
 func TestEngine_FlowbitCheck_Isset_Success(t *testing.T) {
@@ -1258,7 +1253,7 @@ func TestEngine_ConcurrentUniqueEngines(t *testing.T) {
 				return
 			}
 
-			// Each engine processes its own rule (no flowbits to avoid deadlock)
+			// Each engine processes its own rule
 			rule := &rules.ParsedRule{
 				Protocol:  "tcp",
 				SrcNet:    "any",
