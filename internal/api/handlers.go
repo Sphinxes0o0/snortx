@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -445,9 +446,7 @@ func (h *Handlers) BatchDeleteTestResults(w http.ResponseWriter, r *http.Request
 	var failed []string
 
 	for _, id := range req.IDs {
-		if _, exists := h.testRuns[id]; exists {
-			delete(h.testRuns, id)
-		}
+		delete(h.testRuns, id)
 
 		path := h.persistPath(id)
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
@@ -467,7 +466,9 @@ func (h *Handlers) BatchDeleteTestResults(w http.ResponseWriter, r *http.Request
 func (h *Handlers) writeJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("write JSON response: %v", err)
+	}
 }
 
 func (h *Handlers) writeError(w http.ResponseWriter, code int, msg, details string) {

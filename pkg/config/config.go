@@ -97,10 +97,10 @@ func mergeConfig(dst, src interface{}) {
 	srcVal := reflect.ValueOf(src)
 
 	// Dereference pointers if needed
-	if dstVal.Kind() == reflect.Ptr {
+	if dstVal.Kind() == reflect.Pointer {
 		dstVal = dstVal.Elem()
 	}
-	if srcVal.Kind() == reflect.Ptr {
+	if srcVal.Kind() == reflect.Pointer {
 		srcVal = srcVal.Elem()
 	}
 
@@ -163,14 +163,6 @@ func (c *Config) Validate() error {
 		if _, err := time.ParseDuration(c.Engine.Sender.Timeout); err != nil {
 			return fmt.Errorf("invalid sender timeout: %w", err)
 		}
-	}
-
-	// Validate ports
-	if c.Engine.Generator.DefaultSrcPort > 65535 {
-		return fmt.Errorf("default_src_port must be <= 65535, got %d", c.Engine.Generator.DefaultSrcPort)
-	}
-	if c.Engine.Generator.DefaultDstPort > 65535 {
-		return fmt.Errorf("default_dst_port must be <= 65535, got %d", c.Engine.Generator.DefaultDstPort)
 	}
 
 	// Validate TxEngine

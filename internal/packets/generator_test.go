@@ -191,9 +191,8 @@ func TestGeneratorWithVars(t *testing.T) {
 	}
 
 	// Default vars should still work if not overridden
-	if got := gCustom.expandIP("$HTTP_SERVERS"); got != "any" {
-		// Default is "any" which maps to DefaultDstIP
-		// Custom generator should still have default vars merged
+	if got := gCustom.Vars["$HTTP_SERVERS"]; got != "any" {
+		t.Errorf("default $HTTP_SERVERS = %q, want any", got)
 	}
 }
 
@@ -475,10 +474,10 @@ func TestGenerator_ICMPOptions(t *testing.T) {
 		t.Fatal("expected ICMPv4 layer")
 	}
 	icmp := icmpLayer.(*layers.ICMPv4)
-	if got := uint8(icmp.TypeCode.Type()); got != 3 {
+	if got := icmp.TypeCode.Type(); got != 3 {
 		t.Fatalf("expected ICMP type 3, got %d", got)
 	}
-	if got := uint8(icmp.TypeCode.Code()); got != 1 {
+	if got := icmp.TypeCode.Code(); got != 1 {
 		t.Fatalf("expected ICMP code 1, got %d", got)
 	}
 	if icmp.Id != 7 || icmp.Seq != 9 {

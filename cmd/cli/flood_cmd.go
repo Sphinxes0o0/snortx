@@ -242,7 +242,7 @@ func runFloodDirect(cmd *cobra.Command, injector packets.PacketInjector, packetD
 	}
 
 	ctx := context.Background()
-	cancel := func() {}
+	var cancel context.CancelFunc
 	if floodCount == 0 {
 		ctx, cancel = context.WithTimeout(ctx, floodDuration)
 	} else {
@@ -351,61 +351,6 @@ func runFloodDirect(cmd *cobra.Command, injector packets.PacketInjector, packetD
 		fmt.Printf(
 			"Flood finished: mode=%s target=%s protocol=%s attempted=%d sent=%d failed=%d duration=%s pps=%.2f\n",
 			modeLabel, targetIP, protocol, totalAttempted, totalSent, totalFailed, elapsed, pps,
-		)
-	}
-
-	return nil
-}
-
-// runFloodEngine uses the FloodEngine for high-performance flooding
-func runFloodEngine(cmd *cobra.Command, injector packets.PacketInjector, packetData []byte, targetIP, protocol, engineName string) error {
-	config := packets.FloodConfig{
-		Workers:    floodWorkers,
-		PacketSize: floodPacketSize,
-		BufferPool: floodBufferPool,
-		BatchSize:  floodBatchSize,
-	}
-
-	engine := packets.NewFloodEngine(config, injector)
-
-	tokenCh, stopRate := startRateLimiter(floodRate)
-	defer stopRate()
-
-	// Run the flood - FloodEngine handles all timing internally
-	result := engine.Run(packetData, int64(floodCount), floodDuration, tokenCh)
-
-	if floodStrict && result.Sent < int64(floodCount) {
-		return fmt.Errorf(
-			"strict flood incomplete: sent=%d required=%d attempted=%d failed=%d",
-			result.Sent, floodCount, result.Attempted, result.Failed,
-		)
-	}
-
-	modeLabel := "best-effort"
-	if floodStrict {
-		modeLabel = "strict"
-	}
-
-	if floodStatsJSON {
-		stats := FloodStats{
-			Sent:       result.Sent,
-			Failed:     result.Failed,
-			Attempted:  result.Attempted,
-			Duration:   result.Duration.String(),
-			PPS:        result.PPS,
-			Target:     targetIP,
-			Protocol:   protocol,
-			Port:       floodPort,
-			Workers:    floodWorkers,
-			Engine:     engineName,
-			PacketSize: floodPacketSize,
-		}
-		out, _ := json.MarshalIndent(stats, "", "  ")
-		fmt.Printf("Flood finished:\n%s\n", string(out))
-	} else {
-		fmt.Printf(
-			"Flood finished: mode=%s target=%s protocol=%s attempted=%d sent=%d failed=%d duration=%s pps=%.2f\n",
-			modeLabel, targetIP, protocol, result.Attempted, result.Sent, result.Failed, result.Duration, result.PPS,
 		)
 	}
 

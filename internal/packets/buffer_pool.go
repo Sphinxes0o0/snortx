@@ -19,7 +19,8 @@ func NewBufferPool(bufferSize int, poolSize int) *BufferPool {
 	}
 	// Pre-populate the pool
 	bp.pool.New = func() interface{} {
-		return make([]byte, bufferSize)
+		buf := make([]byte, bufferSize)
+		return &buf
 	}
 	// Pre-allocate poolSize buffers
 	for i := 0; i < poolSize; i++ {
@@ -31,7 +32,7 @@ func NewBufferPool(bufferSize int, poolSize int) *BufferPool {
 // Get retrieves a buffer from the pool.
 // The returned buffer has length 0 but full capacity.
 func (bp *BufferPool) Get() []byte {
-	buf := bp.pool.Get().([]byte)
+	buf := *bp.pool.Get().(*[]byte)
 	return buf[:0] // Reset length to 0
 }
 
@@ -41,7 +42,7 @@ func (bp *BufferPool) Put(buf []byte) {
 		// Don't return incorrectly-sized buffers
 		return
 	}
-	bp.pool.Put(buf)
+	bp.pool.Put(&buf)
 }
 
 // Size returns the buffer size.

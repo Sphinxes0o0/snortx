@@ -41,10 +41,8 @@ func NewGeneratorWithVars(vars map[string]string) *Generator {
 	}
 
 	// Merge with provided vars (provided vars override defaults)
-	if vars != nil {
-		for k, v := range vars {
-			defaultVars[k] = v
-		}
+	for k, v := range vars {
+		defaultVars[k] = v
 	}
 
 	return &Generator{
@@ -240,7 +238,9 @@ func (g *Generator) buildDNS(rule *rules.ParsedRule, reverse bool) ([]gopacket.P
 			SrcPort: layers.UDPPort(srcPort),
 			DstPort: layers.UDPPort(dstPort),
 		}
-		udp.SetNetworkLayerForChecksum(ip)
+		if err := udp.SetNetworkLayerForChecksum(ip); err != nil {
+			return nil, err
+		}
 		if err := gopacket.SerializeLayers(buf, opts, eth, ip, udp, gopacket.Payload(payload)); err != nil {
 			return nil, err
 		}
@@ -262,7 +262,9 @@ func (g *Generator) buildDNS(rule *rules.ParsedRule, reverse bool) ([]gopacket.P
 			SrcPort: layers.UDPPort(srcPort),
 			DstPort: layers.UDPPort(dstPort),
 		}
-		udp.SetNetworkLayerForChecksum(ip6)
+		if err := udp.SetNetworkLayerForChecksum(ip6); err != nil {
+			return nil, err
+		}
 		if err := gopacket.SerializeLayers(buf, opts, eth, ip6, udp, gopacket.Payload(payload)); err != nil {
 			return nil, err
 		}
@@ -363,7 +365,9 @@ func (g *Generator) buildTCP(rule *rules.ParsedRule, reverse bool, variant int) 
 				TTL:      resolveTTL(rule),
 			}
 			tcp := g.buildTCPFlags(rule, reverse, variant)
-			tcp.SetNetworkLayerForChecksum(ip)
+			if err := tcp.SetNetworkLayerForChecksum(ip); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, vlan, ip, tcp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -386,7 +390,9 @@ func (g *Generator) buildTCP(rule *rules.ParsedRule, reverse bool, variant int) 
 				NextHeader: layers.IPProtocolTCP,
 			}
 			tcp := g.buildTCPFlags(rule, reverse, variant)
-			tcp.SetNetworkLayerForChecksum(ip6)
+			if err := tcp.SetNetworkLayerForChecksum(ip6); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, vlan, ip6, tcp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -408,7 +414,9 @@ func (g *Generator) buildTCP(rule *rules.ParsedRule, reverse bool, variant int) 
 				TTL:      resolveTTL(rule),
 			}
 			tcp := g.buildTCPFlags(rule, reverse, variant)
-			tcp.SetNetworkLayerForChecksum(ip)
+			if err := tcp.SetNetworkLayerForChecksum(ip); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, ip, tcp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -427,7 +435,9 @@ func (g *Generator) buildTCP(rule *rules.ParsedRule, reverse bool, variant int) 
 				NextHeader: layers.IPProtocolTCP,
 			}
 			tcp := g.buildTCPFlags(rule, reverse, variant)
-			tcp.SetNetworkLayerForChecksum(ip6)
+			if err := tcp.SetNetworkLayerForChecksum(ip6); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, ip6, tcp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -643,7 +653,9 @@ func (g *Generator) buildUDP(rule *rules.ParsedRule, reverse bool, variant int) 
 				SrcPort: layers.UDPPort(srcPort),
 				DstPort: layers.UDPPort(dstPort),
 			}
-			udp.SetNetworkLayerForChecksum(ip)
+			if err := udp.SetNetworkLayerForChecksum(ip); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, vlan, ip, udp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -669,7 +681,9 @@ func (g *Generator) buildUDP(rule *rules.ParsedRule, reverse bool, variant int) 
 				SrcPort: layers.UDPPort(srcPort),
 				DstPort: layers.UDPPort(dstPort),
 			}
-			udp.SetNetworkLayerForChecksum(ip6)
+			if err := udp.SetNetworkLayerForChecksum(ip6); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, vlan, ip6, udp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -694,7 +708,9 @@ func (g *Generator) buildUDP(rule *rules.ParsedRule, reverse bool, variant int) 
 				SrcPort: layers.UDPPort(srcPort),
 				DstPort: layers.UDPPort(dstPort),
 			}
-			udp.SetNetworkLayerForChecksum(ip)
+			if err := udp.SetNetworkLayerForChecksum(ip); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, ip, udp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -716,7 +732,9 @@ func (g *Generator) buildUDP(rule *rules.ParsedRule, reverse bool, variant int) 
 				SrcPort: layers.UDPPort(srcPort),
 				DstPort: layers.UDPPort(dstPort),
 			}
-			udp.SetNetworkLayerForChecksum(ip6)
+			if err := udp.SetNetworkLayerForChecksum(ip6); err != nil {
+				return nil, err
+			}
 			if err := gopacket.SerializeLayers(buf, opts, eth, ip6, udp, gopacket.Payload(payload)); err != nil {
 				return nil, err
 			}
@@ -1394,12 +1412,10 @@ func (g *Generator) expandPort(ports string) uint16 {
 		parts := strings.Split(ports, ":")
 		if len(parts) == 2 {
 			var startPort, endPort uint64
-			fmt.Sscanf(parts[0], "%d", &startPort)
-			fmt.Sscanf(parts[1], "%d", &endPort)
-			if startPort > 0 && startPort < 65536 {
+			if _, err := fmt.Sscanf(parts[0], "%d", &startPort); err == nil && startPort > 0 && startPort < 65536 {
 				return uint16(startPort)
 			}
-			if endPort > 0 && endPort < 65536 {
+			if _, err := fmt.Sscanf(parts[1], "%d", &endPort); err == nil && endPort > 0 && endPort < 65536 {
 				return uint16(endPort)
 			}
 		}
@@ -1407,8 +1423,7 @@ func (g *Generator) expandPort(ports string) uint16 {
 	}
 
 	var port uint64
-	fmt.Sscanf(ports, "%d", &port)
-	if port > 0 && port < 65536 {
+	if _, err := fmt.Sscanf(ports, "%d", &port); err == nil && port > 0 && port < 65536 {
 		return uint16(port)
 	}
 	return g.DefaultDstPort

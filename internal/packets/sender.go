@@ -283,7 +283,7 @@ func NewBurstSender(sender *Sender, queueSize int) *BurstSender {
 }
 
 // writerLoop reads packets from the channel and sends them one by one.
-// This ensures only one goroutine touches the pcap handle.
+// Queued writes are best effort: the caller has already returned.
 func (bs *BurstSender) writerLoop() {
 	defer bs.wg.Done()
 	for {
@@ -293,13 +293,13 @@ func (bs *BurstSender) writerLoop() {
 			for {
 				select {
 				case pkt := <-bs.packetCh:
-					bs.sender.InjectPacket(pkt)
+					_ = bs.sender.InjectPacket(pkt)
 				default:
 					return
 				}
 			}
 		case pkt := <-bs.packetCh:
-			bs.sender.InjectPacket(pkt)
+			_ = bs.sender.InjectPacket(pkt)
 		}
 	}
 }
@@ -377,7 +377,8 @@ func (rsi *RawSocketInjector) WritePacket(data []byte) error {
 	}
 	version := data[14] >> 4
 
-	if version == 4 {
+	switch version {
+	case 4:
 		// IPv4: Ethernet(14) + IPv4(20) = 34 bytes header
 		if len(data) < 34 {
 			return fmt.Errorf("packet too short (need at least 34 bytes for Ethernet+IPv4)")
@@ -405,11 +406,11 @@ func (rsi *RawSocketInjector) WritePacket(data []byte) error {
 			return err
 		}
 		return nil
-	} else if version == 6 {
+	case 6:
 		// IPv6: Ethernet(14) + IPv6(40) = 54 bytes header
 		// RawSocketInjector uses AF_INET (IPv4 only) so IPv6 is not supported
 		return fmt.Errorf("IPv6 not supported with raw socket injector (uses AF_INET)")
-	} else {
+	default:
 		return fmt.Errorf("unknown IP version: %d", version)
 	}
 }

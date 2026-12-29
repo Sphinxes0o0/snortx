@@ -307,9 +307,7 @@ func startServer(cmd *cobra.Command, args []string) error {
 
 	corsOrigins := []string{}
 	if corsStr != "" {
-		for _, origin := range splitAndTrim(corsStr, ",") {
-			corsOrigins = append(corsOrigins, origin)
-		}
+		corsOrigins = splitAndTrim(corsStr, ",")
 	}
 
 	srv := api.NewServer(api.ServerConfig{
@@ -565,8 +563,12 @@ func batchTest(cmd *cobra.Command, args []string) error {
 			mu.Unlock()
 
 			// Generate reports
-			reports.NewJSONGenerator(outputDir).Generate(result)
-			reports.NewHTMLGenerator(outputDir).Generate(result)
+			if _, err := reports.NewJSONGenerator(outputDir).Generate(result); err != nil {
+				fmt.Fprintf(os.Stderr, "Error generating JSON report for %s: %v\n", ruleFile, err)
+			}
+			if _, err := reports.NewHTMLGenerator(outputDir).Generate(result); err != nil {
+				fmt.Fprintf(os.Stderr, "Error generating HTML report for %s: %v\n", ruleFile, err)
+			}
 		}(ruleFile, parseResult.Rules)
 	}
 

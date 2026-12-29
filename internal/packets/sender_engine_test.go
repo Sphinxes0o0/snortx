@@ -231,7 +231,9 @@ func TestBurstSender_CloseDrainsQueue(t *testing.T) {
 
 	// Write some packets
 	for i := 0; i < 10; i++ {
-		bs.WritePacket([]byte("packet"))
+		if err := bs.WritePacket([]byte("packet")); err != nil {
+			t.Errorf("WritePacket: %v", err)
+		}
 	}
 
 	// Close should drain remaining packets
@@ -256,7 +258,7 @@ func TestBurstSender_ConcurrentWrites(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 100; j++ {
-				bs.WritePacket([]byte("data"))
+				_ = bs.WritePacket([]byte("data"))
 			}
 		}()
 	}
@@ -350,7 +352,7 @@ func TestMultiInjector_Concurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 50; j++ {
-				mi.WritePacket([]byte("data"))
+				_ = mi.WritePacket([]byte("data"))
 			}
 		}()
 	}
@@ -493,7 +495,7 @@ func TestRawSocketInjector_Concurrent(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for j := 0; j < 20; j++ {
-				rsi.WritePacket(packet)
+				_ = rsi.WritePacket(packet)
 			}
 		}()
 	}
@@ -519,7 +521,7 @@ func TestRawSocketInjector_RoundRobin(t *testing.T) {
 
 	// Write multiple packets
 	for i := 0; i < 100; i++ {
-		rsi.WritePacket(packet)
+		_ = rsi.WritePacket(packet)
 	}
 
 	// nextIdx should reflect round-robin across 4 sockets
